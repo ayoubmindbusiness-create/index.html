@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0" />
+  <title>LifeTrack: Covey Productivity System</title>
+
+  <!-- PWA Meta -->
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LifeTrack" />
+  <meta name="description" content="Covey 7 Habits Productivity Tracker" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+
+  <!-- React 18 -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+
+  <!-- Babel standalone for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg2: #1e293b;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --inset-top: env(safe-area-inset-top, 0px);
+      --inset-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    body.light {
+      --bg: #f1f5f9;
+      --bg2: #e2e8f0;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; font-family: system-ui,-apple-system,sans-serif; }
+    body { background: var(--bg); color: var(--text); }
+    #root { height: 100%; }
+
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+
+    /* Animations */
+    @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes popIn  { 0% { transform:scale(0); } 60% { transform:scale(1.2); } 100% { transform:scale(1); } }
+    @keyframes slideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
+    @keyframes shimmer { 0%,100% { opacity:.6; } 50% { opacity:1; } }
+    @keyframes flicker { 0%,100% { transform:scale(1) rotate(-3deg); } 50% { transform:scale(1.06) rotate(3deg); } }
+    @keyframes checkPop { 0% { transform:scale(0) rotate(-30deg); } 70% { transform:scale(1.3) rotate(5deg); } 100% { transform:scale(1) rotate(0deg); } }
+    @keyframes ringFill { from { stroke-dashoffset:283; } to { stroke-dashoffset:var(--offset); } }
+
+    .fade-up     { animation: fadeUp .3s ease both; }
+    .pop-in      { animation: popIn .25s cubic-bezier(.34,1.56,.64,1) both; }
+    .slide-up    { animation: slideUp .35s cubic-bezier(.34,.02,.07,.99) both; }
+    .check-pop   { animation: checkPop .3s cubic-bezier(.34,1.56,.64,1) both; }
+    .flicker     { animation: flicker 1.5s ease infinite; }
+    .ring-fill   { animation: ringFill 1s ease .2s both; }
+
+    .tab-in { animation: fadeUp .22s ease both; }
+
+    .press { transition: transform .12s ease; }
+    .press:active { transform: scale(.95); }
+
+    .card-hover { transition: box-shadow .2s ease; }
+
+    /* Task card border */
+    .tc { border-left-width: 3px; border-left-style: solid; }
+
+    /* Scrollable */
+    .scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+    /* Safe areas */
+    .safe-top    { padding-top: var(--inset-top); }
+    .safe-bottom { padding-bottom: calc(var(--inset-bottom) + 64px); }
+
+    /* Bottom nav */
+    .bnav { padding-bottom: var(--inset-bottom); }
+
+    /* Chart container */
+    .chart-wrap { position:relative; height:160px; }
+    .chart-wrap canvas { max-height:160px; }
+
+    /* Modal */
+    .modal-bg { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+
+    /* Gradient text */
+    .grad-text { background: linear-gradient(135deg,#6366f1,#a855f7); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+
+    /* Progress bar */
+    .prog-bar { transition: width .6s cubic-bezier(.34,1.56,.64,1); }
+
+    /* Select & input dark */
+    select, input, textarea { color-scheme: dark; }
+    body.light select, body.light input, body.light textarea { color-scheme: light; }
+
+    input[type=date]::-webkit-calendar-picker-indicator { filter: invert(.7); }
+
+    /* Nav indicator */
+    .nav-dot { transition: opacity .2s, transform .2s; }
+
+    .ring-svg { transform: rotate(-90deg); }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- PWA Setup -->
+  <script>
+    // Inline PWA Manifest
+    const MANIFEST = {
+      name: "LifeTrack: Covey Productivity System",
+      short_name: "LifeTrack",
+      description: "Track your life using Covey's 7 Habits principles",
+      start_url: "./",
+      display: "standalone",
+      orientation: "portrait",
+      background_color: "#0f172a",
+      theme_color: "#0f172a",
+      icons: [{
+        src: "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="80" fill="#0f172a"/><rect x="40" y="40" width="432" height="432" rx="60" fill="#1e293b"/><text x="256" y="290" text-anchor="middle" font-size="240" font-family="system-ui">🏆</text></svg>'),
+        sizes: "512x512",
+        type: "image/svg+xml",
+        purpose: "any maskable"
+      }]
+    };
+    const mblob = new Blob([JSON.stringify(MANIFEST)], {type:'application/json'});
+    const mlink = document.createElement('link');
+    mlink.rel = 'manifest';
+    mlink.href = URL.createObjectURL(mblob);
+    document.head.appendChild(mlink);
+
+    // Service Worker (blob URL approach)
+    if ('serviceWorker' in navigator) {
+      const SW = `
+const CACHE = 'lifetrack-v2';
+const CORE = [];
+self.addEventListener('install', e => { self.skipWaiting(); });
+self.addEventListener('activate', e => { e.waitUntil(clients.claim()); });
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    caches.open(CACHE).then(cache =>
+      cache.match(e.request).then(r => {
+        const net = fetch(e.request).then(res => {
+          if (res.ok) cache.put(e.request, res.clone());
+          return res;
+        }).catch(() => r);
+        return r || net;
+      })
+    )
+  );
+});
+      `;
+      const swBlob = new Blob([SW], {type:'application/javascript'});
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(()=>{});
+    }
+
+    // PWA install prompt
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      window.__pwaReady = true;
+    });
+  </script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback, useMemo, memo } = React;
+
+    // ═══════════════════════════════════════════════
+    // CONSTANTS
+    // ═══════════════════════════════════════════════
+
+    const Q = {
+      Q1: { key:'Q1', label:'Q1', name:'Critical Priority', desc:'Urgent + Important',    short:'DO NOW',                col:'#ef4444', tcol:'text-red-400',    bg:'bg-red-500/10',   badge:'bg-red-500/20 text-red-400',    border:'border-red-500',    pts:3 },
+      Q2: { key:'Q2', label:'Q2', name:'High Priority',     desc:'Important + Not Urgent', short:'PLAN & SCHEDULE',       col:'#22c55e', tcol:'text-green-400',  bg:'bg-green-500/10', badge:'bg-green-500/20 text-green-400',  border:'border-green-500',  pts:5 },
+      Q3: { key:'Q3', label:'Q3', name:'Normal Priority',   desc:'Urgent + Not Important', short:'DELEGATE',              col:'#f59e0b', tcol:'text-amber-400',  bg:'bg-amber-500/10', badge:'bg-amber-500/20 text-amber-400',  border:'border-amber-500',  pts:1 },
+      Q4: { key:'Q4', label:'Q4', name:'Low Priority',      desc:'Not Urgent + Not Imp.',  short:'ELIMINATE',             col:'#6b7280', tcol:'text-gray-400',   bg:'bg-gray-500/10',  badge:'bg-gray-500/20 text-gray-400',   border:'border-gray-500',   pts:0 },
+    };
+
+    const DOMAINS   = ['Work','Health','Family','Finance','Learning','Personal','Social','Spiritual'];
+    const DOM_ICON  = { Work:'💼', Health:'💪', Family:'👨‍👩‍👧', Finance:'💰', Learning:'📚', Personal:'🌱', Social:'🤝', Spiritual:'🧘' };
+    const MONTHS    = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const DAYS      = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const DAYSFULL  = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const RENEWAL   = { Physical:'🏃', Mental:'📖', 'Social/Emotional':'🤝', Spiritual:'🧘' };
+    const RCOL      = { Physical:'text-red-400', Mental:'text-blue-400', 'Social/Emotional':'text-yellow-400', Spiritual:'text-purple-400' };
+
+    // ═══════════════════════════════════════════════
+    // UTILITIES
+    // ═══════════════════════════════════════════════
+
+    const fmtDate = d => { const x = new Date(d); const Y=x.getFullYear(), M=String(x.getMonth()+1).padStart(2,'0'), D=String(x.getDate()).padStart(2,'0'); return `${Y}-${M}-${D}`; };
+    const todayStr = () => fmtDate(new Date());
+    const genId = () => `${Date.now()}_${Math.random().toString(36).slice(2,9)}`;
+
+    const weekNum = (d) => {
+      const dt = new Date(d); dt.setHours(0,0,0,0);
+      dt.setDate(dt.getDate() + 3 - (dt.getDay()+6)%7);
+      const w1 = new Date(dt.getFullYear(),0,4);
+      return 1 + Math.round(((dt-w1)/86400000 - 3 + (w1.getDay()+6)%7)/7);
+    };
+    const weekOfMonth = (d) => {
+      const dt = new Date(d+'T12:00:00');
+      const first = new Date(dt.getFullYear(), dt.getMonth(), 1);
+      return Math.ceil((dt.getDate() + first.getDay()) / 7);
+    };
+    const daysInMonth = (y,m) => new Date(y,m+1,0).getDate();
+    const firstDayOfMonth = (y,m) => new Date(y,m,1).getDay();
+
+    const sto = {
+      get: (k, fb=null) => { try { const v=localStorage.getItem(k); return v?JSON.parse(v):fb; } catch { return fb; } },
+      set: (k,v) => { try { localStorage.setItem(k,JSON.stringify(v)); } catch {} }
+    };
+
+    const calcScore = (tasks) => {
+      let s = 0;
+      const done = tasks.filter(t=>t.completed);
+      done.forEach(t => s += (Q[t.quadrant]?.pts||0));
+      if (done.length>0 && done.length===tasks.length && tasks.length>0) s += 5;
+      return s;
+    };
+
+    // ═══════════════════════════════════════════════
+    // SAMPLE DATA
+    // ═══════════════════════════════════════════════
+
+    const T = todayStr();
+    const D1 = fmtDate(new Date(Date.now()-86400000));
+    const D2 = fmtDate(new Date(Date.now()-172800000));
+    const D3 = fmtDate(new Date(Date.now()-259200000));
+    const D4 = fmtDate(new Date(Date.now()-345600000));
+
+    const SAMPLE = [
+      { id:genId(), title:'Review quarterly financial report',   date:T,  quadrant:'Q1', domain:'Finance',  estimatedMinutes:60,  completed:true,  createdAt:new Date().toISOString() },
+      { id:genId(), title:'Call client about project deadline',  date:T,  quadrant:'Q1', domain:'Work',     estimatedMinutes:20,  completed:false, createdAt:new Date().toISOString() },
+      { id:genId(), title:'Morning exercise — 30 min run',       date:T,  quadrant:'Q2', domain:'Health',   estimatedMinutes:30,  completed:true,  createdAt:new Date().toISOString() },
+      { id:genId(), title:'Read "7 Habits" — Chapter 3',         date:T,  quadrant:'Q2', domain:'Learning', estimatedMinutes:45,  completed:false, createdAt:new Date().toISOString() },
+      { id:genId(), title:'Plan family weekend activity',        date:T,  quadrant:'Q2', domain:'Family',   estimatedMinutes:15,  completed:false, createdAt:new Date().toISOString() },
+      { id:genId(), title:'Team standup meeting',                date:T,  quadrant:'Q3', domain:'Work',     estimatedMinutes:30,  completed:true,  createdAt:new Date().toISOString() },
+      { id:genId(), title:'Grocery shopping run',                date:T,  quadrant:'Q3', domain:'Personal', estimatedMinutes:45,  completed:false, createdAt:new Date().toISOString() },
+      { id:genId(), title:'Scroll social media feed',            date:T,  quadrant:'Q4', domain:'Social',   estimatedMinutes:15,  completed:false, createdAt:new Date().toISOString() },
+      // Yesterday
+      { id:genId(), title:'Morning meditation session',          date:D1, quadrant:'Q2', domain:'Spiritual',estimatedMinutes:20,  completed:true,  createdAt:new Date().toISOString() },
+      { id:genId(), title:'Fix critical production bug',         date:D1, quadrant:'Q1', domain:'Work',     estimatedMinutes:90,  completed:true,  createdAt:new Date().toISOString() },
+      { id:genId(), title:'Weekly financial review',             date:D1, quadrant:'Q2', domain:'Finance',  estimatedMinutes:30,  completed:true,  createdAt:new Date().toISOString() },
+      { id:genId(), title:'Send newsletter to subscribers',      date:D1, quadrant:'Q3', domain:'Work',     estimatedMinutes:20,  completed:true,  createdAt:new Date().toISOString() },
+      // 2 days ago
+      { id:genId(), title:'Prepare quarterly presentation',      date:D2, quadrant:'Q2', domain:'Work',     estimatedMinutes:120, completed:true,  createdAt:new Date().toISOString() },
+      { id:genId(), title:'30-min family walk',                  date:D2, quadrant:'Q2', domain:'Health',   estimatedMinutes:30,  completed:true,  createdAt:new Date().toISOString() },
+      { id:genId(), title:'Research new investment options',     date:D2, quadrant:'Q2', domain:'Finance',  estimatedMinutes:60,  completed:false, createdAt:new Date().toISOString() },
+      { id:genId(), title:'Emergency email responses',           date:D2, quadrant:'Q1', domain:'Work',     estimatedMinutes:45,  completed:true,  createdAt:new Date().toISOString() },
+      // 3 days ago
+      { id:genId(), title:'Journaling and gratitude practice',   date:D3, quadrant:'Q2', domain:'Spiritual',estimatedMinutes:15,  completed:true,  createdAt:new Date().toISOString() },
+      { id:genId(), title:'Call parents — weekly check-in',      date:D3, quadrant:'Q2', domain:'Family',   estimatedMinutes:30,  completed:true,  createdAt:new Date().toISOString() },
+      { id:genId(), title:'Update team project tracker',         date:D3, quadrant:'Q3', domain:'Work',     estimatedMinutes:20,  completed:false, createdAt:new Date().toISOString() },
+      // 4 days ago
+      { id:genId(), title:'Online course — Lesson 5',            date:D4, quadrant:'Q2', domain:'Learning', estimatedMinutes:60,  completed:true,  createdAt:new Date().toISOString() },
+      { id:genId(), title:'Dentist appointment follow-up',       date:D4, quadrant:'Q1', domain:'Health',   estimatedMinutes:15,  completed:true,  createdAt:new Date().toISOString() },
+      { id:genId(), title:'Reply to non-urgent emails',          date:D4, quadrant:'Q4', domain:'Work',     estimatedMinutes:30,  completed:false, createdAt:new Date().toISOString() },
+    ];
+
+    // ═══════════════════════════════════════════════
+    // CHART COMPONENTS
+    // ═══════════════════════════════════════════════
+
+    const BarChart = memo(({ data, labels, colors, height = 150 }) => {
+      const ref = useRef(null);
+      const inst = useRef(null);
+      useEffect(() => {
+        if (!ref.current) return;
+        if (inst.current) inst.current.destroy();
+        inst.current = new Chart(ref.current, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{ data, backgroundColor: colors || '#6366f1', borderRadius: 6, borderSkipped: false }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid:{ display:false }, ticks:{ color:'#64748b', font:{ size:10 } }, border:{ display:false } },
+              y: { grid:{ color:'rgba(51,65,85,.4)' }, ticks:{ color:'#64748b', font:{ size:10 }, maxTicksLimit:5 }, beginAtZero:true, border:{ display:false } }
+            }
+          }
+        });
+        return () => { if(inst.current) inst.current.destroy(); };
+      }, [JSON.stringify(data), JSON.stringify(labels)]);
+      return <div style={{ height }}><canvas ref={ref} /></div>;
+    });
+
+    const DonutChart = memo(({ data, labels, colors }) => {
+      const ref = useRef(null);
+      const inst = useRef(null);
+      useEffect(() => {
+        if (!ref.current || data.every(d=>d===0)) return;
+        if (inst.current) inst.current.destroy();
+        inst.current = new Chart(ref.current, {
+          type: 'doughnut',
+          data: {
+            labels,
+            datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: '#0f172a', hoverOffset: 4 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, cutout: '68%',
+            plugins: {
+              legend: { position:'bottom', labels:{ color:'#94a3b8', font:{ size:10 }, padding:10, boxWidth:10, usePointStyle:true } }
+            }
+          }
+        });
+        return () => { if(inst.current) inst.current.destroy(); };
+      }, [JSON.stringify(data)]);
+      return <div style={{ height:200 }}><canvas ref={ref} /></div>;
+    });
+
+    // ═══════════════════════════════════════════════
+    // TASK MODAL
+    // ═══════════════════════════════════════════════
+
+    const TaskModal = ({ onClose, onSave, initialDate, task }) => {
+      const [form, setForm] = useState({
+        title: task?.title || '',
+        quadrant: task?.quadrant || 'Q2',
+        domain: task?.domain || 'Work',
+        estimatedMinutes: task?.estimatedMinutes || 30,
+        date: task?.date || initialDate || todayStr(),
+      });
+
+      const set = (k,v) => setForm(f=>({...f,[k]:v}));
+
+      const save = () => {
+        if (!form.title.trim()) return;
+        onSave({
+          id: task?.id || genId(),
+          completed: task?.completed || false,
+          createdAt: task?.createdAt || new Date().toISOString(),
+          ...form,
+        });
+        onClose();
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-end" onClick={onClose}>
+          <div className="modal-bg absolute inset-0 bg-black/60" />
+          <div
+            className="relative w-full max-h-[90vh] overflow-y-auto slide-up rounded-t-3xl p-5 pb-8"
+            style={{ background:'#1e293b' }}
+            onClick={e=>e.stopPropagation()}
+          >
+            <div className="w-10 h-1 rounded-full mx-auto mb-5" style={{ background:'#334155' }} />
+            <h2 className="text-base font-bold text-white mb-4">{task ? 'Edit Task' : '✦ Add New Task'}</h2>
+
+            {/* Title */}
+            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Task Title</label>
+            <input
+              autoFocus
+              className="w-full rounded-xl px-4 py-3 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-500 mb-4"
+              style={{ background:'#0f172a' }}
+              placeholder="What needs to be done?"
+              value={form.title}
+              onChange={e=>set('title',e.target.value)}
+              onKeyDown={e=>e.key==='Enter'&&save()}
+            />
+
+            {/* Quadrant */}
+            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Priority Quadrant</label>
+            <div className="grid grid-cols-2 gap-2 mb-4">
+              {Object.values(Q).map(q=>(
+                <button key={q.key} onClick={()=>set('quadrant',q.key)}
+                  className={`p-2.5 rounded-xl text-left border-2 transition-all press ${form.quadrant===q.key ? `${q.border} ${q.bg}` : 'border-slate-700 bg-slate-700/30'}`}>
+                  <div className={`text-xs font-bold ${form.quadrant===q.key ? q.tcol : 'text-slate-400'}`}>{q.label} — {q.short}</div>
+                  <div className="text-xs text-slate-500 mt-0.5 leading-tight">{q.desc}</div>
+                </button>
+              ))}
+            </div>
+
+            {/* Domain + Time */}
+            <div className="grid grid-cols-2 gap-3 mb-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Domain</label>
+                <select
+                  className="w-full rounded-xl px-3 py-2.5 text-sm text-white outline-none"
+                  style={{ background:'#0f172a', border:'1px solid #334155' }}
+                  value={form.domain} onChange={e=>set('domain',e.target.value)}
+                >
+                  {DOMAINS.map(d=><option key={d} value={d}>{DOM_ICON[d]} {d}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Minutes</label>
+                <input type="number" min="1"
+                  className="w-full rounded-xl px-3 py-2.5 text-sm text-white outline-none"
+                  style={{ background:'#0f172a', border:'1px solid #334155' }}
+                  value={form.estimatedMinutes} onChange={e=>set('estimatedMinutes',parseInt(e.target.value)||0)}
+                />
+              </div>
+            </div>
+
+            {/* Date */}
+            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Date</label>
+            <input type="date"
+              className="w-full rounded-xl px-3 py-2.5 text-sm text-white outline-none mb-5"
+              style={{ background:'#0f172a', border:'1px solid #334155' }}
+              value={form.date} onChange={e=>set('date',e.target.value)}
+            />
+
+            {/* Buttons */}
+            <div className="flex gap-3">
+              <button onClick={onClose} className="flex-1 py-3 rounded-xl text-sm font-semibold text-slate-400 press" style={{ background:'#334155' }}>Cancel</button>
+              <button onClick={save} disabled={!form.title.trim()}
+                className="flex-1 py-3 rounded-xl text-sm font-semibold text-white bg-indigo-600 press disabled:opacity-40">
+                {task ? 'Save Changes' : 'Add Task'}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // ═══════════════════════════════════════════════
+    // TASK CARD
+    // ═══════════════════════════════════════════════
+
+    const TaskCard = memo(({ task, onToggle, onDelete, onEdit }) => {
+      const [anim, setAnim] = useState(false);
+      const q = Q[task.quadrant];
+
+      const toggle = () => {
+        if (!task.completed) { setAnim(true); setTimeout(()=>setAnim(false),500); }
+        onToggle(task.id);
+      };
+
+      return (
+        <div className={`tc rounded-xl p-3.5 mb-2.5 fade-up transition-opacity ${task.completed?'opacity-55':''}`}
+          style={{ background:'#1e293b', borderLeftColor: q.col }}>
+          <div className="flex items-start gap-3">
+            {/* Checkbox */}
+            <button onClick={toggle}
+              className={`mt-0.5 w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all press ${task.completed?'bg-green-500 border-green-500':'border-slate-500'}`}>
+              {task.completed && (
+                <svg className="w-2.5 h-2.5 text-white check-pop" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7"/>
+                </svg>
+              )}
+            </button>
+
+            {/* Content */}
+            <div className="flex-1 min-w-0">
+              <p className={`text-sm font-medium leading-snug mb-1.5 ${task.completed?'line-through text-slate-500':'text-white'}`}>{task.title}</p>
+              <div className="flex flex-wrap gap-1.5">
+                <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${q.badge}`}>{q.label}</span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">{DOM_ICON[task.domain]} {task.domain}</span>
+                <span className="text-xs text-slate-500">⏱ {task.estimatedMinutes}m</span>
+                {task.completed && <span className="text-xs text-green-400">+{q.pts}pts</span>}
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex items-center gap-1 flex-shrink-0">
+              <button onClick={()=>onEdit(task)} className="p-1.5 rounded-lg text-slate-600 hover:text-slate-300 transition-colors">
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              </button>
+              <button onClick={()=>onDelete(task.id)} className="p-1.5 rounded-lg text-slate-600 hover:text-red-400 transition-colors">
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    });
+
+    // ═══════════════════════════════════════════════
+    // TAB 1 — TODAY
+    // ═══════════════════════════════════════════════
+
+    const TodayTab = ({ tasks, onAdd, onToggle, onDelete, onEdit, weekPriorities }) => {
+      const now = new Date();
+      const ts = todayStr();
+      const dayTasks = tasks.filter(t=>t.date===ts);
+      const q1 = dayTasks.filter(t=>t.quadrant==='Q1');
+      const q2 = dayTasks.filter(t=>t.quadrant==='Q2');
+      const q34 = dayTasks.filter(t=>t.quadrant==='Q3'||t.quadrant==='Q4');
+      const score = calcScore(dayTasks);
+      const done = dayTasks.filter(t=>t.completed).length;
+      const wk = weekOfMonth(ts);
+      const wp = weekPriorities?.[`week_${wk}`] || '';
+
+      const ScoreCircle = () => {
+        const max = 30, pct = Math.min(score/max,1);
+        const r = 36, c = 2*Math.PI*r;
+        const offset = c*(1-pct);
+        return (
+          <svg width="88" height="88" viewBox="0 0 88 88">
+            <circle cx="44" cy="44" r={r} fill="none" stroke="#334155" strokeWidth="6"/>
+            <circle cx="44" cy="44" r={r} fill="none" stroke="#6366f1" strokeWidth="6"
+              strokeLinecap="round" strokeDasharray={c}
+              strokeDashoffset={offset} className="ring-svg"
+              style={{ transform:'rotate(-90deg)', transformOrigin:'center', transition:'stroke-dashoffset 1s ease' }}
+            />
+            <text x="44" y="44" textAnchor="middle" dominantBaseline="middle" fill="white" fontSize="16" fontWeight="700">{score}</text>
+            <text x="44" y="58" textAnchor="middle" dominantBaseline="middle" fill="#64748b" fontSize="8">pts</text>
+          </svg>
+        );
+      };
+
+      return (
+        <div className="tab-in">
+          {/* Hero Date Card */}
+          <div className="mx-4 mt-4 mb-3 rounded-2xl p-4" style={{ background:'linear-gradient(135deg,rgba(99,102,241,.2),rgba(168,85,247,.15))', border:'1px solid rgba(99,102,241,.25)' }}>
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-0.5">Today</div>
+                <div className="text-2xl font-black text-white leading-tight">{DAYSFULL[now.getDay()]}</div>
+                <div className="text-lg font-bold text-white">{now.getDate()} {MONTHS[now.getMonth()]} {now.getFullYear()}</div>
+                <div className="flex gap-2 mt-1.5">
+                  <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ background:'rgba(99,102,241,.2)', color:'#a5b4fc' }}>Week {weekNum(ts)}</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ background:'rgba(168,85,247,.2)', color:'#d8b4fe' }}>Week {wk} of month</span>
+                </div>
+              </div>
+              <div className="flex flex-col items-center gap-1">
+                <ScoreCircle />
+                <div className="text-xs text-slate-400">{done}/{dayTasks.length} done</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Weekly Priority */}
+          {wp && (
+            <div className="mx-4 mb-3 rounded-xl p-3 fade-up" style={{ background:'rgba(245,158,11,.08)', border:'1px solid rgba(245,158,11,.2)' }}>
+              <div className="text-xs font-bold text-amber-400 mb-0.5">🎯 This Week's Priority</div>
+              <div className="text-sm text-slate-200 leading-snug">{wp}</div>
+            </div>
+          )}
+
+          {/* Q1 */}
+          <div className="px-4 mb-4">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-2.5 h-2.5 rounded-full bg-red-500" />
+              <span className="text-sm font-bold text-white">Q1 — Critical Priority</span>
+              <span className="text-xs text-red-400 ml-auto font-semibold">DO NOW</span>
+            </div>
+            {q1.length===0
+              ? <div className="text-sm text-slate-600 text-center py-3 rounded-xl" style={{ background:'rgba(255,255,255,.03)' }}>No critical tasks today 🎉</div>
+              : q1.map(t=><TaskCard key={t.id} task={t} onToggle={onToggle} onDelete={onDelete} onEdit={onEdit}/>)
+            }
+          </div>
+
+          {/* Q2 */}
+          <div className="px-4 mb-4">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-2.5 h-2.5 rounded-full bg-green-500" />
+              <span className="text-sm font-bold text-white">Q2 — High Priority</span>
+              <span className="text-xs text-green-400 ml-auto font-semibold">PLAN & SCHEDULE</span>
+            </div>
+            {q2.length===0
+              ? <div className="text-sm text-slate-600 text-center py-3 rounded-xl" style={{ background:'rgba(255,255,255,.03)' }}>Add your Big Rocks here! ✦</div>
+              : q2.map(t=><TaskCard key={t.id} task={t} onToggle={onToggle} onDelete={onDelete} onEdit={onEdit}/>)
+            }
+          </div>
+
+          {/* Q3/Q4 */}
+          <div className="px-4 mb-4">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+              <span className="text-sm font-bold text-white">Q3/Q4 — Normal Priority</span>
+              <span className="text-xs text-amber-400 ml-auto font-semibold">DELEGATE</span>
+            </div>
+            {q34.length===0
+              ? <div className="text-sm text-slate-600 text-center py-3 rounded-xl" style={{ background:'rgba(255,255,255,.03)' }}>No low-priority tasks</div>
+              : q34.map(t=><TaskCard key={t.id} task={t} onToggle={onToggle} onDelete={onDelete} onEdit={onEdit}/>)
+            }
+          </div>
+
+          {/* Motivational footer */}
+          <div className="mx-4 mb-6 rounded-xl p-3 text-center" style={{ background:'rgba(255,255,255,.03)' }}>
+            <span className="text-xs text-slate-500">
+              {score===0 ? '🎯 Start tackling your tasks!' : score<10 ? '💪 Good start — keep going!' : score<20 ? '⭐ Great work — you\'re on fire!' : '🏆 Outstanding productivity today!'}
+            </span>
+          </div>
+
+          {/* FAB */}
+          <button onClick={()=>onAdd(ts)}
+            className="fixed right-5 bottom-24 w-14 h-14 rounded-full bg-indigo-600 text-white text-2xl flex items-center justify-center press z-10"
+            style={{ boxShadow:'0 8px 24px rgba(99,102,241,.5)' }}>
+            +
+          </button>
+        </div>
+      );
+    };
+
+    // ═══════════════════════════════════════════════
+    // TAB 2 — MONTH
+    // ═══════════════════════════════════════════════
+
+    const MonthTab = ({ tasks, onAdd, monthData, setMonthData }) => {
+      const now = new Date();
+      const [yr, setYr]   = useState(now.getFullYear());
+      const [mo, setMo]   = useState(now.getMonth());
+      const [sel, setSel] = useState(null);
+      const ts = todayStr();
+
+      const days   = daysInMonth(yr, mo);
+      const first  = firstDayOfMonth(yr, mo);
+      const mk     = `${yr}-${String(mo+1).padStart(2,'0')}`;
+
+      const mPriority  = monthData[`${mk}_priority`] || '';
+      const mSubgoals  = monthData[`${mk}_subgoals`] || [{text:'',done:false},{text:'',done:false},{text:'',done:false},{text:'',done:false}];
+      const weekPrios  = monthData['weekPriorities'] || {};
+
+      const updPriority = v => setMonthData(d=>({...d,[`${mk}_priority`]:v}));
+      const updSubgoal  = (i,v) => { const a=[...mSubgoals]; a[i]={...a[i],text:v}; setMonthData(d=>({...d,[`${mk}_subgoals`]:a})); };
+      const togSubgoal  = i => { const a=[...mSubgoals]; a[i]={...a[i],done:!a[i].done}; setMonthData(d=>({...d,[`${mk}_subgoals`]:a})); };
+      const updWeekPrio = (w,v) => { const wp={...weekPrios,[`week_${w}`]:v}; setMonthData(d=>({...d,weekPriorities:wp})); };
+
+      const prev = () => { if(mo===0){setYr(y=>y-1);setMo(11);}else setMo(m=>m-1); setSel(null); };
+      const next = () => { if(mo===11){setYr(y=>y+1);setMo(0);}else setMo(m=>m+1); setSel(null); };
+
+      const taskByDate = useMemo(()=>{
+        const m={}; tasks.forEach(t=>{ if(!m[t.date])m[t.date]=[]; m[t.date].push(t); }); return m;
+      },[tasks]);
+
+      const selTasks = sel ? (taskByDate[sel]||[]) : [];
+
+      return (
+        <div className="tab-in">
+          <div className="px-4 pt-4 pb-2">
+            {/* Nav */}
+            <div className="flex items-center justify-between mb-3">
+              <button onClick={prev} className="p-2.5 rounded-xl press text-lg" style={{ background:'#1e293b', color:'#94a3b8' }}>‹</button>
+              <div className="text-center">
+                <div className="text-base font-black text-white">{MONTHS[mo]}</div>
+                <div className="text-xs text-slate-500">{yr}</div>
+              </div>
+              <button onClick={next} className="p-2.5 rounded-xl press text-lg" style={{ background:'#1e293b', color:'#94a3b8' }}>›</button>
+            </div>
+
+            {/* Calendar */}
+            <div className="rounded-2xl p-3 mb-3" style={{ background:'#1e293b' }}>
+              <div className="grid grid-cols-7 mb-1">
+                {DAYS.map(d=><div key={d} className="text-center text-xs text-slate-500 font-semibold py-1">{d}</div>)}
+              </div>
+              <div className="grid grid-cols-7 gap-y-1">
+                {Array(first).fill(null).map((_,i)=><div key={`e${i}`}/>)}
+                {Array(days).fill(null).map((_,i)=>{
+                  const day = i+1;
+                  const ds = `${yr}-${String(mo+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+                  const isToday = ds===ts;
+                  const isSel   = ds===sel;
+                  const dtasks  = taskByDate[ds]||[];
+                  const hasQ1   = dtasks.some(t=>t.quadrant==='Q1');
+                  const hasQ2   = dtasks.some(t=>t.quadrant==='Q2');
+                  const hasOther= dtasks.some(t=>t.quadrant==='Q3'||t.quadrant==='Q4');
+                  return (
+                    <div key={day} className="flex flex-col items-center pb-0.5">
+                      <button onClick={()=>setSel(isSel?null:ds)}
+                        className={`w-8 h-8 rounded-full text-xs font-semibold flex items-center justify-center transition-all press
+                          ${isToday?'bg-indigo-600 text-white':isSel?'bg-slate-600 text-white':'text-slate-300 hover:bg-slate-700'}`}>
+                        {day}
+                      </button>
+                      {dtasks.length>0&&(
+                        <div className="flex gap-0.5 mt-0.5">
+                          {hasQ1&&<div className="w-1 h-1 rounded-full bg-red-500"/>}
+                          {hasQ2&&<div className="w-1 h-1 rounded-full bg-green-500"/>}
+                          {hasOther&&<div className="w-1 h-1 rounded-full bg-slate-500"/>}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Selected day */}
+            {sel&&(
+              <div className="rounded-2xl p-3 mb-3 fade-up" style={{ background:'#1e293b' }}>
+                <div className="flex items-center justify-between mb-2">
+                  <div className="text-sm font-bold text-white">
+                    {new Date(sel+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
+                  </div>
+                  <button onClick={()=>onAdd(sel)} className="text-xs text-white bg-indigo-600 px-3 py-1 rounded-full press font-medium">+ Add</button>
+                </div>
+                {selTasks.length===0
+                  ? <p className="text-sm text-slate-600 text-center py-2">No tasks — tap Add to plan</p>
+                  : selTasks.map(t=>(
+                    <div key={t.id} className="flex items-center gap-2 py-1.5 border-b last:border-0" style={{ borderColor:'#334155' }}>
+                      <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background:Q[t.quadrant].col }}/>
+                      <span className={`text-sm flex-1 truncate ${t.completed?'line-through text-slate-500':'text-slate-200'}`}>{t.title}</span>
+                      <span className="text-xs text-slate-500">{t.estimatedMinutes}m</span>
+                    </div>
+                  ))
+                }
+              </div>
+            )}
+
+            {/* Monthly Priority */}
+            <div className="rounded-2xl p-4 mb-3" style={{ background:'rgba(245,158,11,.08)', border:'1px solid rgba(245,158,11,.2)' }}>
+              <div className="text-sm font-bold text-amber-400 mb-2">🎯 This Month's #1 Priority</div>
+              <textarea rows="2"
+                className="w-full rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:ring-2 focus:ring-amber-500 resize-none"
+                style={{ background:'rgba(15,23,42,.6)' }}
+                placeholder="What's your most important focus this month?"
+                value={mPriority} onChange={e=>updPriority(e.target.value)}
+              />
+              <div className="mt-3">
+                <div className="text-xs font-semibold text-amber-400/70 mb-2 uppercase tracking-wider">Sub-Goals</div>
+                {mSubgoals.map((g,i)=>(
+                  <div key={i} className="flex items-center gap-2 mb-2">
+                    <button onClick={()=>togSubgoal(i)}
+                      className={`w-4 h-4 rounded border-2 flex-shrink-0 flex items-center justify-center transition-all press ${g.done?'bg-amber-500 border-amber-500':'border-slate-500'}`}>
+                      {g.done&&<svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7"/></svg>}
+                    </button>
+                    <input
+                      className={`flex-1 bg-transparent text-sm outline-none border-b py-0.5 transition-colors focus:border-amber-500 ${g.done?'line-through text-slate-500':'text-slate-200'}`}
+                      style={{ borderColor:'#334155' }}
+                      placeholder={`Sub-goal ${i+1}`}
+                      value={g.text} onChange={e=>updSubgoal(i,e.target.value)}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Weekly Priorities */}
+            <div className="rounded-2xl p-4 mb-6" style={{ background:'#1e293b' }}>
+              <div className="text-sm font-bold text-white mb-3">📅 Weekly Priorities</div>
+              {[1,2,3,4,5].map(w=>(
+                <div key={w} className="mb-3 last:mb-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-xs font-bold text-indigo-400">Week {w}</span>
+                    {weekPrios[`week_${w}`]&&<span className="text-xs text-green-400 ml-auto">✓ Set</span>}
+                  </div>
+                  <input
+                    className="w-full rounded-lg px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-indigo-500"
+                    style={{ background:'#0f172a', border:'1px solid #334155' }}
+                    placeholder={`Week ${w} focus...`}
+                    value={weekPrios[`week_${w}`]||''} onChange={e=>updWeekPrio(w,e.target.value)}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // ═══════════════════════════════════════════════
+    // TAB 3 — YEAR
+    // ═══════════════════════════════════════════════
+
+    const YearTab = ({ tasks, yearData, setYearData, onGoMonth }) => {
+      const now = new Date();
+      const yr  = now.getFullYear();
+      const cm  = now.getMonth();
+
+      const annualPriority  = yearData.annualPriority || '';
+      const missionStatement= yearData.missionStatement || '';
+      const roles           = yearData.roles || Array(7).fill(null).map(()=>({name:'',goal:''}));
+      const renewalLog      = yearData.renewalLog || { Physical:[], Mental:[], 'Social/Emotional':[], Spiritual:[] };
+
+      const set = (k,v) => setYearData(d=>({...d,[k]:v}));
+      const updRole = (i,field,val) => {
+        const r=[...roles]; r[i]={...r[i],[field]:val}; set('roles',r);
+      };
+      const addRenewal = (cat) => {
+        const text = prompt(`Log ${cat} activity:`);
+        if (!text) return;
+        const upd = {...renewalLog, [cat]:[...(renewalLog[cat]||[]),{text,date:todayStr()}]};
+        set('renewalLog',upd);
+      };
+
+      // Quadrant counts for year
+      const qc = {Q1:0,Q2:0,Q3:0,Q4:0};
+      tasks.forEach(t=>{ if(t.date.startsWith(`${yr}`)) qc[t.quadrant]++; });
+      const total = Object.values(qc).reduce((a,b)=>a+b,0);
+      const q2pct = total>0?Math.round(qc.Q2/total*100):0;
+
+      // Task counts per month
+      const mCounts = Array(12).fill(0);
+      tasks.forEach(t=>{
+        const d=new Date(t.date+'T12:00:00');
+        if(d.getFullYear()===yr) mCounts[d.getMonth()]++;
+      });
+
+      return (
+        <div className="tab-in">
+          <div className="px-4 pt-4 pb-3">
+            {/* Year badge */}
+            <div className="text-center mb-4">
+              <div className="text-xs text-slate-500 uppercase tracking-widest">Annual Overview</div>
+              <div className="text-5xl font-black grad-text">{yr}</div>
+            </div>
+
+            {/* Month grid */}
+            <div className="grid grid-cols-4 gap-2 mb-5">
+              {MONTHS.map((m,i)=>(
+                <button key={m} onClick={()=>onGoMonth(i)}
+                  className={`rounded-xl py-2 px-1 text-center transition-all press ${i===cm?'bg-indigo-600 text-white':'text-slate-400 hover:bg-slate-700'}`}
+                  style={{ background:i===cm?undefined:'#1e293b' }}>
+                  <div className="text-xs font-semibold">{m.slice(0,3)}</div>
+                  {mCounts[i]>0&&<div className="text-xs mt-0.5" style={{ color:i===cm?'rgba(255,255,255,.7)':'#64748b' }}>{mCounts[i]}</div>}
+                </button>
+              ))}
+            </div>
+
+            {/* Annual Priority */}
+            <div className="rounded-2xl p-4 mb-4" style={{ background:'linear-gradient(135deg,rgba(99,102,241,.15),rgba(168,85,247,.1))', border:'1px solid rgba(99,102,241,.25)' }}>
+              <div className="text-sm font-bold text-indigo-400 mb-2">🌟 My #1 Annual Priority (Big Rock)</div>
+              <input
+                className="w-full rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-500"
+                style={{ background:'rgba(15,23,42,.7)' }}
+                placeholder="What's your most important goal this year?"
+                value={annualPriority} onChange={e=>set('annualPriority',e.target.value)}
+              />
+            </div>
+
+            {/* Mission Statement */}
+            <div className="rounded-2xl p-4 mb-4" style={{ background:'#1e293b' }}>
+              <div className="text-sm font-bold text-white mb-0.5">📜 Personal Mission Statement</div>
+              <div className="text-xs text-slate-500 mb-2">Habit 2: Begin with the End in Mind</div>
+              <textarea rows="3"
+                className="w-full rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+                style={{ background:'#0f172a' }}
+                placeholder="Who do you want to be? What principles guide your life?"
+                value={missionStatement} onChange={e=>set('missionStatement',e.target.value)}
+              />
+            </div>
+
+            {/* Life Roles */}
+            <div className="rounded-2xl p-4 mb-4" style={{ background:'#1e293b' }}>
+              <div className="text-sm font-bold text-white mb-0.5">👤 Life Roles & Goals</div>
+              <div className="text-xs text-slate-500 mb-3">Habit 3: Put First Things First</div>
+              {roles.map((r,i)=>(
+                <div key={i} className="mb-3 last:mb-0">
+                  <input
+                    className="w-full rounded-lg px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-indigo-500 mb-1"
+                    style={{ background:'#0f172a', border:'1px solid #334155' }}
+                    placeholder={`Role ${i+1} (e.g., Leader, Parent, Learner)`}
+                    value={r.name} onChange={e=>updRole(i,'name',e.target.value)}
+                  />
+                  {r.name&&(
+                    <input
+                      className="w-full rounded-lg px-3 py-1.5 text-xs text-slate-300 outline-none focus:ring-1 focus:ring-indigo-500"
+                      style={{ background:'rgba(15,23,42,.5)', border:'1px solid #1e293b' }}
+                      placeholder="Goal for this role this year..."
+                      value={r.goal} onChange={e=>updRole(i,'goal',e.target.value)}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Eisenhower Matrix */}
+            <div className="rounded-2xl p-4 mb-4" style={{ background:'#1e293b' }}>
+              <div className="text-sm font-bold text-white mb-0.5">📊 Eisenhower Matrix — {yr}</div>
+              <div className="text-xs text-slate-500 mb-3">{total} total tasks tracked</div>
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                {Object.values(Q).map(q=>(
+                  <div key={q.key} className={`rounded-xl p-3 ${q.bg}`} style={{ border:`1px solid ${q.col}22` }}>
+                    <div className={`text-xs font-bold ${q.tcol}`}>{q.key}</div>
+                    <div className="text-2xl font-black text-white mt-0.5">{qc[q.key]}</div>
+                    <div className="text-xs text-slate-500">{total>0?Math.round(qc[q.key]/total*100):0}% of tasks</div>
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-xl p-3" style={{ background:'rgba(34,197,94,.08)', border:'1px solid rgba(34,197,94,.2)' }}>
+                <div className="flex items-center justify-between mb-1.5">
+                  <div>
+                    <div className="text-xs font-bold text-green-400">Q2 Effectiveness Index</div>
+                    <div className="text-xs text-slate-500">{q2pct>=40?'✅ Excellent Covey alignment':q2pct>=20?'📈 Good — increase Q2 focus':'⚠️ Prioritize strategic tasks'}</div>
+                  </div>
+                  <div className="text-3xl font-black text-green-400">{q2pct}%</div>
+                </div>
+                <div className="h-2 rounded-full overflow-hidden" style={{ background:'#0f172a' }}>
+                  <div className="h-full rounded-full bg-green-500 prog-bar" style={{ width:`${q2pct}%` }}/>
+                </div>
+                <div className="text-xs text-slate-600 mt-1">Target: 40%+ for high effectiveness</div>
+              </div>
+            </div>
+
+            {/* Sharpen the Saw */}
+            <div className="rounded-2xl p-4 mb-6" style={{ background:'#1e293b' }}>
+              <div className="text-sm font-bold text-white mb-0.5">🪚 Sharpen the Saw</div>
+              <div className="text-xs text-slate-500 mb-3">Habit 7: Four Dimensions of Renewal</div>
+              {Object.entries(RENEWAL).map(([cat,icon])=>{
+                const logs = renewalLog[cat]||[];
+                return (
+                  <div key={cat} className="mb-3 last:mb-0 pb-3 last:pb-0 border-b last:border-0" style={{ borderColor:'#334155' }}>
+                    <div className="flex items-center justify-between mb-1">
+                      <span className={`text-xs font-bold ${RCOL[cat]}`}>{icon} {cat}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-slate-500">{logs.length} logged</span>
+                        <button onClick={()=>addRenewal(cat)} className="text-xs text-slate-400 hover:text-white px-2 py-0.5 rounded-full press" style={{ background:'#334155' }}>+ Log</button>
+                      </div>
+                    </div>
+                    {logs.slice(-2).reverse().map((a,i)=>(
+                      <div key={i} className="text-xs text-slate-400 py-0.5">✓ {a.text} <span className="text-slate-600">· {a.date}</span></div>
+                    ))}
+                    {logs.length===0&&<div className="text-xs text-slate-600">No activities logged yet</div>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // ═══════════════════════════════════════════════
+    // TAB 4 — SCORE
+    // ═══════════════════════════════════════════════
+
+    const ScoreTab = ({ tasks }) => {
+      const now = new Date();
+      const ts  = todayStr();
+      const yr  = now.getFullYear();
+      const mo  = now.getMonth();
+
+      // Last 7 days
+      const last7 = Array(7).fill(null).map((_,i)=>fmtDate(new Date(Date.now()-(6-i)*86400000)));
+      const scores7 = last7.map(d=>calcScore(tasks.filter(t=>t.date===d)));
+      const labels7 = last7.map(d=>['Su','Mo','Tu','We','Th','Fr','Sa'][new Date(d+'T12:00:00').getDay()]);
+
+      const todayScore = scores7[6];
+      const weekTotal  = scores7.reduce((a,b)=>a+b,0);
+
+      // Streak
+      let streak = 0;
+      for(let i=0;i<60;i++){
+        const d=fmtDate(new Date(Date.now()-i*86400000));
+        const dt=tasks.filter(t=>t.date===d);
+        if(dt.length>0&&calcScore(dt)>0) streak++;
+        else break;
+      }
+
+      // All-time high
+      const allDates=[...new Set(tasks.map(t=>t.date))];
+      const allTimeHigh=allDates.reduce((mx,d)=>Math.max(mx,calcScore(tasks.filter(t=>t.date===d))),0);
+
+      // Month stats
+      const mStr=`${yr}-${String(mo+1).padStart(2,'0')}`;
+      const mTasks=tasks.filter(t=>t.date.startsWith(mStr));
+      const mDays=[...new Set(mTasks.map(t=>t.date))];
+      const q2Days=mDays.filter(d=>tasks.some(t=>t.date===d&&t.quadrant==='Q2'&&t.completed));
+      const prodRate=mDays.length>0?Math.round(q2Days.length/mDays.length*100):0;
+
+      // All-time quadrant breakdown
+      const qc={Q1:0,Q2:0,Q3:0,Q4:0};
+      tasks.forEach(t=>qc[t.quadrant]++);
+      const totalAll=Object.values(qc).reduce((a,b)=>a+b,0);
+      const effIndex=totalAll>0?Math.round(qc.Q2/totalAll*100):0;
+
+      // Month score trend (last 4 weeks)
+      const monthScores=Array(4).fill(null).map((_,wi)=>{
+        let s=0;
+        for(let d=0;d<7;d++){
+          const dt=new Date(now.getFullYear(),now.getMonth(),1+(wi*7)+d);
+          if(dt.getMonth()!==mo) continue;
+          s+=calcScore(tasks.filter(t=>t.date===fmtDate(dt)));
+        }
+        return s;
+      });
+
+      return (
+        <div className="tab-in">
+          <div className="px-4 pt-4 pb-3">
+            <div className="text-xs text-slate-500 uppercase tracking-widest mb-1">Score Dashboard</div>
+            <div className="text-xl font-black text-white mb-4">Your Productivity Metrics</div>
+
+            {/* Key KPIs */}
+            <div className="grid grid-cols-3 gap-2 mb-4">
+              {[
+                { label:'Today', val:todayScore, col:'#6366f1', bg:'rgba(99,102,241,.15)' },
+                { label:'This Week', val:weekTotal, col:'#a855f7', bg:'rgba(168,85,247,.1)' },
+                { label:`${streak>0?'🔥':''}Streak`, val:`${streak}d`, col:'#f97316', bg:'rgba(249,115,22,.1)' },
+              ].map(k=>(
+                <div key={k.label} className="rounded-2xl p-3 text-center" style={{ background:k.bg, border:`1px solid ${k.col}33` }}>
+                  <div className="text-2xl font-black" style={{ color:k.col }}>{k.val}</div>
+                  <div className="text-xs text-slate-400 mt-0.5">{k.label}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Weekly Bar */}
+            <div className="rounded-2xl p-4 mb-4" style={{ background:'#1e293b' }}>
+              <div className="text-sm font-bold text-white mb-3">📊 Weekly Score (Last 7 Days)</div>
+              <BarChart data={scores7} labels={labels7} colors={scores7.map((_,i)=>i===6?'#6366f1':'#334155')} height={150}/>
+            </div>
+
+            {/* Stats row */}
+            <div className="grid grid-cols-2 gap-2 mb-4">
+              <div className="rounded-2xl p-3" style={{ background:'#1e293b' }}>
+                <div className="text-xs text-slate-500 mb-0.5">All-Time High Day</div>
+                <div className="text-xl font-black text-amber-400">🏆 {allTimeHigh}</div>
+                <div className="text-xs text-slate-600">points in one day</div>
+              </div>
+              <div className="rounded-2xl p-3" style={{ background:'#1e293b' }}>
+                <div className="text-xs text-slate-500 mb-0.5">Q2 Productivity Rate</div>
+                <div className="text-xl font-black text-green-400">{prodRate}%</div>
+                <div className="text-xs text-slate-600">{q2Days.length}/{mDays.length} active days</div>
+              </div>
+            </div>
+
+            {/* Monthly Trend */}
+            <div className="rounded-2xl p-4 mb-4" style={{ background:'#1e293b' }}>
+              <div className="text-sm font-bold text-white mb-3">📈 Monthly Score (by Week)</div>
+              <BarChart data={monthScores} labels={['Wk 1','Wk 2','Wk 3','Wk 4']} colors={['#6366f1','#8b5cf6','#a855f7','#7c3aed']} height={130}/>
+            </div>
+
+            {/* Donut */}
+            <div className="rounded-2xl p-4 mb-4" style={{ background:'#1e293b' }}>
+              <div className="text-sm font-bold text-white mb-1">🍩 Quadrant Breakdown</div>
+              <div className="text-xs text-slate-500 mb-3">All-time task distribution ({totalAll} total)</div>
+              {totalAll===0
+                ? <div className="text-sm text-slate-600 text-center py-8">Add tasks to see breakdown</div>
+                : <DonutChart
+                    data={[qc.Q1,qc.Q2,qc.Q3,qc.Q4]}
+                    labels={['Q1 Critical','Q2 Strategic','Q3 Normal','Q4 Low']}
+                    colors={['#ef4444','#22c55e','#f59e0b','#6b7280']}
+                  />
+              }
+            </div>
+
+            {/* Effectiveness Index */}
+            <div className="rounded-2xl p-4 mb-4" style={{ background:'rgba(34,197,94,.08)', border:'1px solid rgba(34,197,94,.2)' }}>
+              <div className="flex items-center justify-between mb-2">
+                <div>
+                  <div className="text-sm font-bold text-green-400">Effectiveness Index</div>
+                  <div className="text-xs text-slate-400">Q2 ÷ Total tasks · Higher = More Covey-aligned</div>
+                </div>
+                <div className="text-4xl font-black text-green-400">{effIndex}%</div>
+              </div>
+              <div className="h-2.5 rounded-full overflow-hidden mb-1" style={{ background:'#0f172a' }}>
+                <div className="h-full bg-green-500 rounded-full prog-bar" style={{ width:`${effIndex}%` }}/>
+              </div>
+              <div className="text-xs text-slate-500">
+                {effIndex>=40?'🎯 Excellent! You lead with strategic work.':effIndex>=20?'📈 Growing — aim for 40%+ Q2 tasks.':'💡 Tip: Schedule more Q2 tasks proactively.'}
+              </div>
+            </div>
+
+            {/* Scoring legend */}
+            <div className="rounded-2xl p-4 mb-6" style={{ background:'#1e293b' }}>
+              <div className="text-sm font-bold text-white mb-3">🎮 Scoring System</div>
+              {[
+                ['Q1 Task Completed','text-red-400',3],
+                ['Q2 Task Completed','text-green-400',5],
+                ['Q3 Task Completed','text-amber-400',1],
+                ['Q4 Task Completed','text-gray-400',0],
+                ['All Tasks Done (Bonus)','text-indigo-400',5],
+                ['Daily Streak (per day)','text-orange-400',1],
+              ].map(([label,col,pts])=>(
+                <div key={label} className="flex items-center justify-between py-2 border-b last:border-0" style={{ borderColor:'#334155' }}>
+                  <span className={`text-sm ${col}`}>{label}</span>
+                  <span className="text-sm font-bold text-white">+{pts} pts</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // ═══════════════════════════════════════════════
+    // TAB 5 — INSIGHTS
+    // ═══════════════════════════════════════════════
+
+    const InsightsTab = ({ tasks, yearData }) => {
+      const [winWinLog, setWinWin] = useState(()=>sto.get('winwin',[]) );
+      const roles = yearData.roles||[];
+      const now = new Date();
+
+      // Domain stats
+      const ds = {};
+      DOMAINS.forEach(d=>{ ds[d]={total:0,Q1:0,Q2:0,Q3:0,Q4:0,completed:0,minutes:0}; });
+      tasks.forEach(t=>{
+        if(ds[t.domain]){
+          ds[t.domain].total++;
+          ds[t.domain][t.quadrant]++;
+          if(t.completed) ds[t.domain].completed++;
+          if(t.completed) ds[t.domain].minutes+=t.estimatedMinutes||0;
+        }
+      });
+
+      const total = tasks.length;
+      const topQ1 = DOMAINS.reduce((a,d)=>ds[d].Q1>ds[a].Q1?d:a,'Work');
+      const topQ2 = DOMAINS.reduce((a,d)=>ds[d].Q2>ds[a].Q2?d:a,'Work');
+      const topDom= DOMAINS.reduce((a,d)=>ds[d].total>ds[a].total?d:a,'Work');
+
+      // This week
+      const wkStart = new Date(now); wkStart.setDate(now.getDate()-now.getDay());
+      const wkTasks = tasks.filter(t=>new Date(t.date+'T12:00:00')>=wkStart);
+      const wkQ2Done = wkTasks.filter(t=>t.quadrant==='Q2'&&t.completed).length;
+      const wkQ1Done = wkTasks.filter(t=>t.quadrant==='Q1'&&t.completed).length;
+      const bigRocksFirst = wkQ2Done>=wkQ1Done;
+
+      // This month completion
+      const mStr=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+      const mTasks=tasks.filter(t=>t.date.startsWith(mStr));
+      const domCompRate=DOMAINS.map(d=>{
+        const mt=mTasks.filter(t=>t.domain===d);
+        return { domain:d, total:mt.length, completed:mt.filter(t=>t.completed).length, rate:mt.length>0?Math.round(mt.filter(t=>t.completed).length/mt.length*100):0 };
+      }).filter(x=>x.total>0).sort((a,b)=>b.rate-a.rate);
+
+      const addWinWin = () => {
+        const text=prompt('Describe a win-win decision or collaboration:');
+        if(!text)return;
+        const upd=[...winWinLog,{text,date:todayStr()}];
+        setWinWin(upd); sto.set('winwin',upd);
+      };
+
+      // Chart data
+      const domData = DOMAINS.map(d=>ds[d].total);
+      const domColors = ['#6366f1','#22c55e','#f97316','#f59e0b','#a855f7','#06b6d4','#14b8a6','#8b5cf6'];
+
+      return (
+        <div className="tab-in">
+          <div className="px-4 pt-4 pb-3">
+            <div className="text-xs text-slate-500 uppercase tracking-widest mb-1">AI Insights</div>
+            <div className="text-xl font-black text-white mb-4">Task Domain Analysis</div>
+
+            {/* Weekly Insight Card */}
+            {total>0&&(
+              <div className="rounded-2xl p-4 mb-4 fade-up" style={{ background:'linear-gradient(135deg,rgba(168,85,247,.15),rgba(99,102,241,.1))', border:'1px solid rgba(168,85,247,.25)' }}>
+                <div className="text-xs font-bold text-purple-400 uppercase tracking-wider mb-2">🧠 Weekly Insight</div>
+                <p className="text-sm text-slate-200 leading-relaxed">
+                  You spend <strong className="text-white">{Math.round(ds[topDom].total/total*100)}%</strong> of effort on <strong className="text-white">{topDom}</strong>.
+                  {' '}Your top growth zone is <strong className="text-green-400">{topQ2}</strong> ({ds[topQ2].Q2} Q2 tasks).
+                  {ds['Health'].total/Math.max(total,1)<0.08&&total>5&&<> Consider adding more <strong className="text-red-400">Health</strong> tasks — only {Math.round(ds['Health'].total/total*100)}% of your focus.</>}
+                </p>
+              </div>
+            )}
+
+            {/* Domain Bar Chart */}
+            <div className="rounded-2xl p-4 mb-4" style={{ background:'#1e293b' }}>
+              <div className="text-sm font-bold text-white mb-3">📊 Task Distribution by Domain</div>
+              {DOMAINS.map((d,i)=>{
+                const pct=total>0?ds[d].total/total*100:0;
+                return (
+                  <div key={d} className="mb-2">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs text-slate-300">{DOM_ICON[d]} {d}</span>
+                      <span className="text-xs text-slate-500">{ds[d].total} tasks · {Math.round(pct)}%</span>
+                    </div>
+                    <div className="h-2 rounded-full overflow-hidden" style={{ background:'#0f172a' }}>
+                      <div className="h-full rounded-full prog-bar" style={{ width:`${pct}%`, background:domColors[i] }}/>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Crisis vs Growth */}
+            <div className="grid grid-cols-2 gap-2 mb-4">
+              <div className="rounded-2xl p-3" style={{ background:'rgba(239,68,68,.08)', border:'1px solid rgba(239,68,68,.2)' }}>
+                <div className="text-xs font-bold text-red-400 mb-1">🚨 Crisis-Prone Area</div>
+                <div className="text-sm font-bold text-white">{DOM_ICON[topQ1]} {topQ1}</div>
+                <div className="text-xs text-slate-500">{ds[topQ1].Q1} Q1 tasks</div>
+              </div>
+              <div className="rounded-2xl p-3" style={{ background:'rgba(34,197,94,.08)', border:'1px solid rgba(34,197,94,.2)' }}>
+                <div className="text-xs font-bold text-green-400 mb-1">🌱 Growth Zone</div>
+                <div className="text-sm font-bold text-white">{DOM_ICON[topQ2]} {topQ2}</div>
+                <div className="text-xs text-slate-500">{ds[topQ2].Q2} Q2 tasks</div>
+              </div>
+            </div>
+
+            {/* Big Rocks First */}
+            <div className="rounded-2xl p-4 mb-4" style={{ background:bigRocksFirst?'rgba(34,197,94,.08)':'rgba(245,158,11,.08)', border:`1px solid ${bigRocksFirst?'rgba(34,197,94,.2)':'rgba(245,158,11,.2)'}` }}>
+              <div className={`text-sm font-bold mb-1 ${bigRocksFirst?'text-green-400':'text-amber-400'}`}>🪨 Big Rocks First — This Week</div>
+              <p className="text-sm text-slate-300">
+                {bigRocksFirst
+                  ? `✅ Excellent! You completed ${wkQ2Done} Q2 vs ${wkQ1Done} Q1 tasks — your Big Rocks come first!`
+                  : `⚠️ ${wkQ1Done} Q1 vs ${wkQ2Done} Q2 completed. Try scheduling Q2 tasks before 10am.`
+                }
+              </p>
+            </div>
+
+            {/* Completion Rate by Domain */}
+            {domCompRate.length>0&&(
+              <div className="rounded-2xl p-4 mb-4" style={{ background:'#1e293b' }}>
+                <div className="text-sm font-bold text-white mb-3">✅ Completion Rate by Domain (This Month)</div>
+                {domCompRate.map(({domain,rate,total,completed})=>(
+                  <div key={domain} className="flex items-center gap-2.5 mb-2.5 last:mb-0">
+                    <span className="text-xs w-20 text-slate-300 flex-shrink-0">{DOM_ICON[domain]} {domain}</span>
+                    <div className="flex-1 h-2 rounded-full overflow-hidden" style={{ background:'#0f172a' }}>
+                      <div className={`h-full rounded-full prog-bar ${rate>=70?'bg-green-500':rate>=40?'bg-amber-500':'bg-red-500'}`} style={{ width:`${rate}%` }}/>
+                    </div>
+                    <span className="text-xs text-slate-500 w-10 text-right">{rate}%</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Role-Task Alignment */}
+            {roles.filter(r=>r.name).length>0&&(
+              <div className="rounded-2xl p-4 mb-4" style={{ background:'#1e293b' }}>
+                <div className="text-sm font-bold text-white mb-3">👤 Role–Task Alignment</div>
+                {roles.filter(r=>r.name).map((role,i)=>{
+                  const kwds = role.name.toLowerCase().split(/[\s,]+/);
+                  const matches = tasks.filter(t=>kwds.some(kw=>t.domain.toLowerCase().includes(kw)||t.title.toLowerCase().includes(kw)));
+                  return (
+                    <div key={i} className="flex items-center justify-between py-2 border-b last:border-0" style={{ borderColor:'#334155' }}>
+                      <div>
+                        <div className="text-sm text-slate-200">{role.name}</div>
+                        {role.goal&&<div className="text-xs text-slate-500 truncate">{role.goal}</div>}
+                      </div>
+                      <div className="text-right">
+                        <div className="text-sm font-bold text-indigo-400">{matches.length}</div>
+                        <div className="text-xs text-slate-600">tasks</div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Win-Win Tracker */}
+            <div className="rounded-2xl p-4 mb-6" style={{ background:'#1e293b' }}>
+              <div className="flex items-center justify-between mb-2">
+                <div>
+                  <div className="text-sm font-bold text-white">🤝 Win-Win Habit Tracker</div>
+                  <div className="text-xs text-slate-500">Habit 4: Think Win/Win</div>
+                </div>
+                <button onClick={addWinWin} className="text-xs text-white bg-indigo-600 px-3 py-1.5 rounded-full press font-medium">+ Log</button>
+              </div>
+              {winWinLog.length===0
+                ? <div className="text-xs text-slate-600 text-center py-4">Log collaborative decisions & win-win outcomes here</div>
+                : winWinLog.slice(-5).reverse().map((w,i)=>(
+                  <div key={i} className="py-2 border-b last:border-0" style={{ borderColor:'#334155' }}>
+                    <div className="text-sm text-slate-200">{w.text}</div>
+                    <div className="text-xs text-slate-600 mt-0.5">{w.date}</div>
+                  </div>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // ═══════════════════════════════════════════════
+    // BOTTOM NAV
+    // ═══════════════════════════════════════════════
+
+    const BottomNav = ({ active, setActive }) => {
+      const tabs = [
+        { id:'today',   icon:'📅', label:'Today'    },
+        { id:'month',   icon:'📆', label:'Month'    },
+        { id:'year',    icon:'🏆', label:'Year'     },
+        { id:'score',   icon:'📊', label:'Score'    },
+        { id:'insights',icon:'🧠', label:'Insights' },
+      ];
+      return (
+        <div className="bnav fixed bottom-0 left-0 right-0 z-20 flex" style={{ background:'#0a0f1e', borderTop:'1px solid #1e293b' }}>
+          {tabs.map(t=>(
+            <button key={t.id} onClick={()=>setActive(t.id)}
+              className="flex-1 flex flex-col items-center justify-center py-2 relative press transition-all">
+              <span className="text-xl leading-none">{t.icon}</span>
+              <span className={`text-xs mt-0.5 font-medium transition-colors ${active===t.id?'text-indigo-400':'text-slate-600'}`}>{t.label}</span>
+              {active===t.id&&<div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-t-full bg-indigo-500 nav-dot"/>}
+            </button>
+          ))}
+        </div>
+      );
+    };
+
+    // ═══════════════════════════════════════════════
+    // ROOT APP
+    // ═══════════════════════════════════════════════
+
+    const App = () => {
+      const [tab,      setTab]      = useState('today');
+      const [tasks,    setTasks]    = useState(()=>sto.get('lt_tasks', SAMPLE));
+      const [monthData,setMDState] = useState(()=>sto.get('lt_month', {}));
+      const [yearData, setYDState]  = useState(()=>sto.get('lt_year',  {}));
+      const [modal,    setModal]    = useState(null);   // null | { date, task }
+      const [dark,     setDark]     = useState(()=>!sto.get('lt_light',false));
+      const [install,  setInstall]  = useState(()=>!localStorage.getItem('lt_dismissed'));
+
+      // Persist
+      useEffect(()=>sto.set('lt_tasks',tasks),[tasks]);
+
+      const setMonthData = useCallback(upd=>{
+        setMDState(d=>{ const n=typeof upd==='function'?upd(d):upd; sto.set('lt_month',n); return n; });
+      },[]);
+      const setYearData = useCallback(upd=>{
+        setYDState(d=>{ const n=typeof upd==='function'?upd(d):upd; sto.set('lt_year',n); return n; });
+      },[]);
+
+      // Light/dark
+      useEffect(()=>{
+        document.body.classList.toggle('light',!dark);
+        sto.set('lt_light',!dark);
+      },[dark]);
+
+      const onAdd    = useCallback(date=>setModal({date,task:null}),[]);
+      const onEdit   = useCallback(task=>setModal({date:task.date,task}),[]);
+      const onClose  = useCallback(()=>setModal(null),[]);
+      const onSave   = useCallback(t=>{
+        setTasks(p=>p.find(x=>x.id===t.id)?p.map(x=>x.id===t.id?t:x):[...p,t]);
+      },[]);
+      const onToggle = useCallback(id=>setTasks(p=>p.map(t=>t.id===id?{...t,completed:!t.completed}:t)),[]);
+      const onDelete = useCallback(id=>setTasks(p=>p.filter(t=>t.id!==id)),[]);
+      const onGoMonth= useCallback(()=>setTab('month'),[]);
+
+      const weekPriorities = monthData.weekPriorities||{};
+
+      return (
+        <div className="flex flex-col h-full max-w-lg mx-auto" style={{ background:'var(--bg)' }}>
+          {/* Header */}
+          <div className="flex items-center justify-between px-4 py-3 flex-shrink-0" style={{ background:'var(--bg)', borderBottom:'1px solid #1e293b', paddingTop:`calc(12px + var(--inset-top))` }}>
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-sm">🏆</div>
+              <div>
+                <div className="text-sm font-black text-white leading-none">LifeTrack</div>
+                <div className="text-xs text-slate-500 leading-none mt-0.5">Covey System</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {install&&window.__pwaReady&&(
+                <button onClick={()=>{ deferredPrompt?.prompt(); setInstall(false); localStorage.setItem('lt_dismissed','1'); }}
+                  className="text-xs text-indigo-300 bg-indigo-600/20 px-3 py-1.5 rounded-full press border border-indigo-500/30">
+                  📲 Install
+                </button>
+              )}
+              <button onClick={()=>setDark(d=>!d)} className="w-8 h-8 rounded-xl flex items-center justify-center press text-sm" style={{ background:'#1e293b' }}>
+                {dark?'☀️':'🌙'}
+              </button>
+            </div>
+          </div>
+
+          {/* Install banner (non-PWA) */}
+          {install&&!window.__pwaReady&&(
+            <div className="px-4 py-2.5 flex-shrink-0 flex items-center gap-2" style={{ background:'rgba(99,102,241,.1)', borderBottom:'1px solid rgba(99,102,241,.2)' }}>
+              <span className="text-xs text-indigo-300 flex-1">📱 Add to Home Screen: tap Share → "Add to Home Screen"</span>
+              <button onClick={()=>{ setInstall(false); localStorage.setItem('lt_dismissed','1'); }} className="text-slate-500 text-xs">✕</button>
+            </div>
+          )}
+
+          {/* Scrollable content */}
+          <div className="flex-1 scroll safe-bottom">
+            {tab==='today'&&<TodayTab tasks={tasks} onAdd={onAdd} onToggle={onToggle} onDelete={onDelete} onEdit={onEdit} weekPriorities={weekPriorities}/>}
+            {tab==='month'&&<MonthTab tasks={tasks} onAdd={onAdd} monthData={monthData} setMonthData={setMonthData}/>}
+            {tab==='year'&&<YearTab tasks={tasks} yearData={yearData} setYearData={setYearData} onGoMonth={onGoMonth}/>}
+            {tab==='score'&&<ScoreTab tasks={tasks}/>}
+            {tab==='insights'&&<InsightsTab tasks={tasks} yearData={yearData}/>}
+          </div>
+
+          {/* Bottom Nav */}
+          <BottomNav active={tab} setActive={setTab}/>
+
+          {/* Modal */}
+          {modal&&<TaskModal onClose={onClose} onSave={onSave} initialDate={modal.date} task={modal.task}/>}
+        </div>
+      );
+    };
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+  </script>
+</body>
+</html>
