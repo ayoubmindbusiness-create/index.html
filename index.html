@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SuivUp — Funnel Commercial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --noir-vegetal:#0F1F17;
+    --vert-foret:#1A3C2E;
+    --vert-electrique:#2ECC8A;
+    --blanc-casse:#F5F5F0;
+    --teal:#0D7377;
+    --or-actif:#C9A84C;
+    --gris-vegetal:#3D4F45;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--noir-vegetal);
+    color:var(--blanc-casse);
+    font-family:'Outfit',sans-serif;
+    line-height:1.4;
+    padding-bottom:60px;
+  }
+  .lang-ar{
+    font-family:'Cairo',sans-serif;
+    direction:rtl;
+    text-align:right;
+    display:block;
+    color:var(--or-actif);
+    unicode-bidi:isolate;
+  }
+  .lang-fr{
+    display:block;
+  }
+
+  /* ---------- Topbar ---------- */
+  header.topbar{
+    background:linear-gradient(180deg, var(--vert-foret) 0%, var(--noir-vegetal) 100%);
+    padding:24px 20px 20px;
+    border-bottom:1px solid var(--gris-vegetal);
+  }
+  .brand-row{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:20px;
+    max-width:1200px;
+    margin:0 auto;
+  }
+  .brand h1{
+    margin:0 0 6px;
+    font-size:1.5rem;
+    font-weight:800;
+    letter-spacing:0.02em;
+  }
+  .brand h1 span{color:var(--vert-electrique);}
+  .slogan{font-size:0.85rem;color:var(--blanc-casse);opacity:0.85;max-width:420px;}
+  .slogan .lang-fr{margin-bottom:2px;}
+  .slogan .lang-ar{color:var(--or-actif);font-size:0.95rem;}
+
+  .track-toggle{
+    display:flex;
+    gap:8px;
+    background:var(--noir-vegetal);
+    border:1px solid var(--gris-vegetal);
+    border-radius:12px;
+    padding:6px;
+  }
+  .toggle-btn{
+    font-family:'Outfit',sans-serif;
+    background:transparent;
+    border:none;
+    color:var(--blanc-casse);
+    padding:10px 16px;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:600;
+    font-size:0.9rem;
+    text-align:center;
+    transition:background 0.15s, color 0.15s;
+  }
+  .toggle-btn small{display:block;font-weight:400;opacity:0.7;font-size:0.72rem;margin-top:2px;}
+  .toggle-btn.active{
+    background:var(--or-actif);
+    color:var(--noir-vegetal);
+  }
+  .toggle-btn.active small{opacity:0.75;}
+  .toggle-btn:not(.active):hover{background:var(--vert-foret);}
+
+  /* ---------- Funnel ---------- */
+  main{max-width:1200px;margin:0 auto;padding:24px 20px;}
+
+  section.funnel{
+    background:var(--vert-foret);
+    border:1px solid var(--gris-vegetal);
+    border-radius:16px;
+    padding:20px;
+    overflow-x:auto;
+  }
+  .lane{margin-bottom:18px;}
+  .lane:last-child{margin-bottom:0;}
+  .lane-label{
+    font-size:0.72rem;
+    font-weight:700;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    padding:4px 10px;
+    border-radius:6px;
+    display:inline-block;
+    margin-bottom:10px;
+  }
+  .lane-prospect .lane-label{background:var(--teal);color:var(--blanc-casse);}
+  .lane-commercial .lane-label{background:var(--vert-electrique);color:var(--noir-vegetal);}
+
+  .phases{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(220px,1fr));
+    gap:14px;
+    min-width:920px;
+  }
+  .connector-row{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(220px,1fr));
+    gap:14px;
+    min-width:920px;
+    height:20px;
+  }
+  .connector-row .arrow{
+    display:flex;align-items:center;justify-content:center;
+    color:var(--gris-vegetal);font-size:1.1rem;
+  }
+
+  .phase-card{
+    background:var(--noir-vegetal);
+    border:1px solid var(--gris-vegetal);
+    border-radius:12px;
+    padding:12px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    min-height:100%;
+  }
+  .lane-prospect .phase-card{border-top:3px solid var(--teal);}
+  .lane-commercial .phase-card{border-top:3px solid var(--vert-electrique);}
+
+  .phase-tag{
+    font-size:0.68rem;
+    font-weight:700;
+    color:var(--or-actif);
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+  }
+  .phase-title{font-size:0.9rem;font-weight:700;margin-bottom:2px;}
+
+  .state-box{
+    background:var(--vert-foret);
+    border:1px solid var(--gris-vegetal);
+    border-radius:8px;
+    padding:8px 10px;
+    font-size:0.82rem;
+  }
+  .state-box .lang-fr{color:var(--blanc-casse);}
+  .state-box .lang-ar{margin-top:4px;font-size:0.88rem;}
+
+  .actions{display:flex;flex-direction:column;gap:6px;}
+  .action-pill{
+    font-family:'Outfit',sans-serif;
+    border-radius:8px;
+    padding:7px 10px;
+    font-size:0.78rem;
+    font-weight:600;
+    border:1px solid transparent;
+    cursor:default;
+    text-align:left;
+  }
+  .action-pill .lang-ar{font-size:0.82rem;margin-top:3px;}
+  .action-pill.positive{background:rgba(46,204,138,0.14);border-color:var(--vert-electrique);color:var(--vert-electrique);}
+  .action-pill.negative{background:rgba(61,79,69,0.35);border-color:var(--gris-vegetal);color:var(--blanc-casse);opacity:0.85;border-style:dashed;}
+  .action-pill.neutral{background:rgba(13,115,119,0.16);border-color:var(--teal);color:var(--blanc-casse);}
+  .action-pill.clickable{cursor:pointer;}
+  .action-pill.clickable:hover{filter:brightness(1.15);transform:translateY(-1px);}
+  .state-box.clickable{cursor:pointer;}
+  .state-box.clickable:hover{border-color:var(--or-actif);}
+
+  /* ---------- Leads table ---------- */
+  section.leads{
+    margin-top:28px;
+    background:var(--vert-foret);
+    border:1px solid var(--gris-vegetal);
+    border-radius:16px;
+    padding:20px;
+  }
+  .leads-header{
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:16px;
+  }
+  .leads-header h2{margin:0;font-size:1.15rem;font-weight:700;}
+  .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+  .filters label{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.06em;opacity:0.7;margin-right:4px;}
+  select, button.btn{
+    font-family:'Outfit',sans-serif;
+    background:var(--noir-vegetal);
+    color:var(--blanc-casse);
+    border:1px solid var(--gris-vegetal);
+    border-radius:8px;
+    padding:8px 10px;
+    font-size:0.82rem;
+  }
+  button.btn{cursor:pointer;font-weight:600;}
+  button.btn:hover{border-color:var(--vert-electrique);}
+  button.btn.primary{background:var(--vert-electrique);color:var(--noir-vegetal);border-color:var(--vert-electrique);}
+
+  .table-wrap{overflow-x:auto;border:1px solid var(--gris-vegetal);border-radius:10px;}
+  table{width:100%;border-collapse:collapse;font-size:0.8rem;min-width:900px;}
+  thead th{
+    background:var(--noir-vegetal);
+    text-align:left;
+    padding:10px 12px;
+    font-size:0.68rem;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--or-actif);
+    border-bottom:1px solid var(--gris-vegetal);
+    white-space:nowrap;
+  }
+  tbody td{
+    padding:9px 12px;
+    border-bottom:1px solid rgba(61,79,69,0.4);
+    vertical-align:top;
+  }
+  tbody tr:hover{background:rgba(46,204,138,0.06);}
+  .etape-badge{
+    display:inline-block;
+    padding:3px 8px;
+    border-radius:20px;
+    font-size:0.7rem;
+    font-weight:700;
+    background:var(--teal);
+    color:var(--blanc-casse);
+    white-space:nowrap;
+  }
+  .phone-link{color:var(--vert-electrique);text-decoration:none;font-weight:600;}
+  .phone-link:hover{text-decoration:underline;}
+
+  .state-msg{
+    padding:30px 16px;
+    text-align:center;
+    color:var(--blanc-casse);
+    opacity:0.85;
+    font-size:0.9rem;
+  }
+  .state-msg.error{
+    border:1px dashed var(--or-actif);
+    border-radius:10px;
+    background:rgba(201,168,76,0.08);
+  }
+  .state-msg code{
+    background:var(--noir-vegetal);
+    padding:2px 6px;
+    border-radius:4px;
+    color:var(--or-actif);
+    font-size:0.8rem;
+  }
+  .spinner{
+    width:26px;height:26px;
+    border:3px solid var(--gris-vegetal);
+    border-top-color:var(--vert-electrique);
+    border-radius:50%;
+    margin:0 auto 10px;
+    animation:spin 0.8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  footer{
+    max-width:1200px;margin:0 auto;padding:10px 20px 30px;
+    font-size:0.72rem;opacity:0.55;text-align:center;
+  }
+
+  /* ---------- Mobile ---------- */
+  @media (max-width:700px){
+    .brand-row{flex-direction:column;}
+    .track-toggle{width:100%;}
+    .toggle-btn{flex:1;}
+    section.funnel{padding:14px;}
+    .phases, .connector-row{grid-template-columns:1fr;min-width:0;}
+    .connector-row{display:none;}
+    .phase-card{min-height:0;}
+    .leads-header{flex-direction:column;align-items:flex-start;}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand-row">
+    <div class="brand">
+      <h1>Suiv<span>Up</span> — Funnel Commercial</h1>
+      <div class="slogan">
+        <span class="lang-fr">Restaurants, Fast-Foods &amp; Cafés — Le suivi qui contrôle tout</span>
+        <span class="lang-ar" dir="rtl">مول الشي، عارف كلشي</span>
+      </div>
+    </div>
+    <div class="track-toggle" id="trackToggle" role="tablist">
+      <button class="toggle-btn active" data-track="chaud" role="tab" aria-selected="true">
+        Piste Chaude<small>1-Call Close · 60 min</small>
+      </button>
+      <button class="toggle-btn" data-track="froid" role="tab" aria-selected="false">
+        Piste Froide<small>2-Call Close</small>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="funnel" id="funnelSection">
+    <div class="lane lane-prospect">
+      <span class="lane-label">Prospect</span>
+      <div class="phases" id="prospectPhases"></div>
+    </div>
+    <div class="connector-row">
+      <div class="arrow">↕</div><div class="arrow">↕</div><div class="arrow">↕</div><div class="arrow">↕</div>
+    </div>
+    <div class="lane lane-commercial">
+      <span class="lane-label">Commercial SuivUp</span>
+      <div class="phases" id="commercialPhases"></div>
+    </div>
+  </section>
+
+  <section class="leads" id="leadsSection">
+    <div class="leads-header">
+      <h2>Leads en direct</h2>
+      <div class="filters">
+        <div>
+          <label for="filterPiste">Piste</label>
+          <select id="filterPiste">
+            <option value="chaud">Chaud</option>
+            <option value="froid">Froid</option>
+            <option value="tous">Toutes</option>
+          </select>
+        </div>
+        <div>
+          <label for="filterEtape">Étape</label>
+          <select id="filterEtape"></select>
+        </div>
+        <button class="btn primary" id="refreshBtn">Rafraîchir</button>
+      </div>
+    </div>
+    <div id="leadsBody">
+      <div class="state-msg" id="leadsState">Chargement...</div>
+      <div class="table-wrap" id="leadsTableWrap" style="display:none;">
+        <table>
+          <thead><tr id="leadsHeadRow"></tr></thead>
+          <tbody id="leadsBodyRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>SuivUp — SMR Solution S.A.R.L. · Outil interne équipe commerciale</footer>
+
+<script>
+/* =========================================================
+   CONFIGURATION — À REMPLACER
+   ========================================================= */
+// À REMPLACER : coller ici l'URL du Web App Apps Script déployé
+// (voir README.md pour la procédure de déploiement)
+const SHEETS_API_URL = "REMPLACER_PAR_URL_APPS_SCRIPT";
+
+// À REMPLACER si un token partagé a été configuré côté Apps Script
+// (voir en-tête de apps_script.gs). Laisser vide sinon.
+const SHEETS_API_TOKEN = "";
+
+/* =========================================================
+   DONNÉES DU FUNNEL
+   ========================================================= */
+const TRACKS = {
+  chaud: {
+    label: "Piste Chaude",
+    prospect: [
+      {
+        phase: "1", title: "Pub → Landing Page",
+        box: { fr: "Voit la publicité (problème/résultat), clique", ar: "يشوف الإعلان، كيحس بالمشكل، كيضغط" },
+        actions: [
+          { fr: "Réserve un appel via le calendrier", ar: "كيحجز المكالمة", type: "positive", etape: "Réservé" }
+        ]
+      },
+      {
+        phase: "2", title: "Réservation",
+        box: { fr: "En attente de l'appel" },
+        etape: "En attente",
+        actions: [
+          { fr: "No-show / annule", ar: "ما جاش / لغى", type: "negative", etape: "No-show" }
+        ]
+      },
+      {
+        phase: "3", title: "Appel unique",
+        box: { fr: "En appel : partage sa situation, découvre ses propres problèmes", ar: "كيحكي على وضعيته، كتبان ليه المشاكل ديالو" },
+        etape: "En appel",
+        actions: []
+      },
+      {
+        phase: "4", title: "Closing",
+        box: { fr: "Voit une présentation liée à SES problèmes" },
+        actions: [
+          { fr: "Signe (Commitment positif)", type: "positive", etape: "Signé" },
+          { fr: "Objection / veut réfléchir", type: "negative", etape: "Objection" }
+        ]
+      }
+    ],
+    commercial: [
+      {
+        phase: "1", title: "Réception lead",
+        box: { fr: "Nouveau lead chaud reçu (ad/landing page)" },
+        actions: [{ fr: "Appel direct programmé (pas de triage)", type: "neutral" }]
+      },
+      {
+        phase: "2", title: "Ouverture",
+        box: { fr: "Connection (2-3 min) : dédramatise l'appel" },
+        actions: [{ fr: "Lance Situation (5-7 min) : récolte les faits sans vendre", type: "neutral" }]
+      },
+      {
+        phase: "3", title: "Développement",
+        box: { fr: "Problem Awareness (15-20 min) → Solution Awareness (10 min) → Consequence (5 min) → Transition (2 min) → Presentation (10 min)" },
+        actions: [{ fr: "Commitment (5-10 min) : « Où en es-tu par rapport à ça ? »", type: "neutral" }]
+      },
+      {
+        phase: "4", title: "Résultat",
+        box: { fr: "Résultat : vente conclue OU objection à traiter" },
+        actions: [{ fr: "Si non conclu → séquence de relance (ton familier, pattern interrupt)", type: "negative" }]
+      }
+    ]
+  },
+  froid: {
+    label: "Piste Froide",
+    prospect: [
+      {
+        phase: "1", title: "Source",
+        box: { fr: "Lead magnet / ancien lead / no-show", ar: "ليد قديم، ولا ماجاش لمرة لولى" },
+        actions: [{ fr: "Répond à l'appel de triage", type: "positive", etape: "Triage" }]
+      },
+      {
+        phase: "2", title: "Triage (10-20 min)",
+        box: { fr: "1er appel : partage 1er niveau de problème" },
+        etape: "Triage",
+        actions: [
+          { fr: "Accepte le 2e appel", type: "positive", etape: "2e Appel Programmé" },
+          { fr: "Refuse / ne répond plus", type: "negative", etape: "Perdu" }
+        ]
+      },
+      {
+        phase: "3", title: "Closing (2e appel)",
+        box: { fr: "Entend le résumé de sa douleur → voit le futur possible (Solution Awareness)" },
+        etape: "2e Appel Fait",
+        actions: []
+      },
+      {
+        phase: "4", title: "Résultat",
+        box: { fr: "Résultat : vente conclue OU reste dans la relance" },
+        actions: [
+          { fr: "Vente conclue", type: "positive", etape: "Signé" },
+          { fr: "Relance récurrente jusqu'à conversion ou retrait", type: "negative", etape: "Relance" }
+        ]
+      }
+    ],
+    commercial: [
+      {
+        phase: "1", title: "Identification",
+        box: { fr: "Lead froid identifié" },
+        actions: [{ fr: "Lance l'outbound dial (appel de triage)", type: "neutral" }]
+      },
+      {
+        phase: "2", title: "Triage",
+        box: { fr: "Connection + Situation + Problem Awareness (10-20 min)" },
+        actions: [{ fr: "Fixe le rendez-vous du 2e appel (Set the sales call)", type: "neutral" }]
+      },
+      {
+        phase: "3", title: "Closing",
+        box: { fr: "Résume la douleur du 1er appel → Rationale → Solution Awareness → Consequence → Transition → Presentation" },
+        actions: [{ fr: "Commitment", type: "neutral" }]
+      },
+      {
+        phase: "4", title: "Résultat",
+        box: { fr: "Résultat : vente conclue OU objection" },
+        actions: [{ fr: "Applique la relance : jamais « juste un suivi » — ton familier + pattern interrupt", type: "negative" }]
+      }
+    ]
+  }
+};
+
+const ETAPES = {
+  chaud: ["Réservé", "En attente", "En appel", "Objection", "Signé", "No-show"],
+  froid: ["Triage", "2e Appel Programmé", "2e Appel Fait", "Objection", "Relance", "Signé", "Perdu"]
+};
+
+const COLUMNS = {
+  chaud: [
+    ["ID", "ID"], ["Nom Prospect", "Nom Prospect"], ["Téléphone (WhatsApp)", "Téléphone"],
+    ["Nom Restaurant", "Restaurant"], ["Source Pub", "Source Pub"],
+    ["Date Réservation Appel", "Date Réservation"], ["Étape Actuelle", "Étape"],
+    ["Date Dernier Contact", "Dernier Contact"], ["Notes", "Notes"], ["Résultat Final", "Résultat"]
+  ],
+  froid: [
+    ["ID", "ID"], ["Nom Prospect", "Nom Prospect"], ["Téléphone (WhatsApp)", "Téléphone"],
+    ["Nom Restaurant", "Restaurant"], ["Source", "Source"],
+    ["Date 1er Appel (Triage)", "Date 1er Appel"], ["Étape Actuelle", "Étape"],
+    ["Date Dernier Contact", "Dernier Contact"], ["Notes", "Notes"], ["Résultat Final", "Résultat"]
+  ]
+};
+
+/* =========================================================
+   ÉTAT APPLICATIF
+   ========================================================= */
+const state = {
+  track: "chaud",
+  leads: { chaud: [], froid: [] },
+  loaded: false,
+  loading: false,
+  error: null,
+  filterPiste: "chaud",
+  filterEtape: "all"
+};
+
+/* =========================================================
+   RENDU DU FUNNEL
+   ========================================================= */
+function escapeHtml(str) {
+  const d = document.createElement("div");
+  d.textContent = str == null ? "" : String(str);
+  return d.innerHTML;
+}
+
+function renderBilingual(box) {
+  let html = `<span class="lang-fr">${escapeHtml(box.fr)}</span>`;
+  if (box.ar) html += `<span class="lang-ar" dir="rtl">${escapeHtml(box.ar)}</span>`;
+  return html;
+}
+
+function renderPhaseCard(phase) {
+  const boxClickable = phase.etape ? "clickable" : "";
+  const boxAttr = phase.etape ? `data-etape="${escapeHtml(phase.etape)}"` : "";
+  let html = `<div class="phase-card">`;
+  html += `<div class="phase-tag">Étape ${escapeHtml(phase.phase)}</div>`;
+  html += `<div class="phase-title">${escapeHtml(phase.title)}</div>`;
+  html += `<div class="state-box ${boxClickable}" ${boxAttr}>${renderBilingual(phase.box)}</div>`;
+  if (phase.actions && phase.actions.length) {
+    html += `<div class="actions">`;
+    phase.actions.forEach(a => {
+      const clickable = a.etape ? "clickable" : "";
+      const attr = a.etape ? `data-etape="${escapeHtml(a.etape)}"` : "";
+      html += `<div class="action-pill ${a.type} ${clickable}" ${attr}>${renderBilingual(a)}</div>`;
+    });
+    html += `</div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+function renderFunnel() {
+  const t = TRACKS[state.track];
+  document.getElementById("prospectPhases").innerHTML = t.prospect.map(renderPhaseCard).join("");
+  document.getElementById("commercialPhases").innerHTML = t.commercial.map(renderPhaseCard).join("");
+
+  document.querySelectorAll("#funnelSection [data-etape]").forEach(el => {
+    el.addEventListener("click", () => {
+      state.filterPiste = state.track;
+      state.filterEtape = el.getAttribute("data-etape");
+      syncFilterControls();
+      renderLeadsTable();
+      document.getElementById("leadsSection").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+}
+
+document.getElementById("trackToggle").addEventListener("click", (e) => {
+  const btn = e.target.closest(".toggle-btn");
+  if (!btn) return;
+  state.track = btn.getAttribute("data-track");
+  document.querySelectorAll("#trackToggle .toggle-btn").forEach(b => {
+    const active = b === btn;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  state.filterPiste = state.track;
+  state.filterEtape = "all";
+  renderFunnel();
+  syncFilterControls();
+  renderLeadsTable();
+});
+
+/* =========================================================
+   TABLEAU DE LEADS
+   ========================================================= */
+const filterPisteEl = document.getElementById("filterPiste");
+const filterEtapeEl = document.getElementById("filterEtape");
+const leadsStateEl = document.getElementById("leadsState");
+const leadsTableWrap = document.getElementById("leadsTableWrap");
+const leadsHeadRow = document.getElementById("leadsHeadRow");
+const leadsBodyRows = document.getElementById("leadsBodyRows");
+
+function populateEtapeOptions() {
+  const piste = filterPisteEl.value;
+  const opts = ['<option value="all">Toutes les étapes</option>'];
+  const list = piste === "tous" ? [...new Set([...ETAPES.chaud, ...ETAPES.froid])] : ETAPES[piste];
+  list.forEach(e => opts.push(`<option value="${escapeHtml(e)}">${escapeHtml(e)}</option>`));
+  filterEtapeEl.innerHTML = opts.join("");
+  filterEtapeEl.value = state.filterEtape && list.includes(state.filterEtape) ? state.filterEtape : "all";
+  if (filterEtapeEl.value !== state.filterEtape) state.filterEtape = filterEtapeEl.value;
+}
+
+function syncFilterControls() {
+  filterPisteEl.value = state.filterPiste;
+  populateEtapeOptions();
+  filterEtapeEl.value = state.filterEtape;
+}
+
+filterPisteEl.addEventListener("change", () => {
+  state.filterPiste = filterPisteEl.value;
+  state.filterEtape = "all";
+  populateEtapeOptions();
+  renderLeadsTable();
+});
+filterEtapeEl.addEventListener("change", () => {
+  state.filterEtape = filterEtapeEl.value;
+  renderLeadsTable();
+});
+document.getElementById("refreshBtn").addEventListener("click", loadLeads);
+
+function whatsappLink(rawPhone) {
+  if (!rawPhone) return "";
+  const digits = String(rawPhone).replace(/[^0-9]/g, "");
+  if (!digits) return escapeHtml(rawPhone);
+  return `<a class="phone-link" href="https://wa.me/${digits}" target="_blank" rel="noopener">${escapeHtml(rawPhone)}</a>`;
+}
+
+function parseDate(v) {
+  if (!v) return 0;
+  const d = new Date(v);
+  return isNaN(d.getTime()) ? 0 : d.getTime();
+}
+
+function getFilteredLeads() {
+  let rows = [];
+  const pistes = state.filterPiste === "tous" ? ["chaud", "froid"] : [state.filterPiste];
+  pistes.forEach(p => {
+    (state.leads[p] || []).forEach(row => rows.push({ ...row, __piste: p }));
+  });
+  if (state.filterEtape !== "all") {
+    rows = rows.filter(r => r["Étape Actuelle"] === state.filterEtape);
+  }
+  rows.sort((a, b) => parseDate(b["Date Dernier Contact"]) - parseDate(a["Date Dernier Contact"]));
+  return rows;
+}
+
+function renderLeadsTable() {
+  if (!state.loaded) return;
+
+  const columnsPiste = state.filterPiste === "tous" ? "chaud" : state.filterPiste;
+  const cols = COLUMNS[columnsPiste];
+  const rows = getFilteredLeads();
+
+  let headHtml = state.filterPiste === "tous" ? `<th>Piste</th>` : "";
+  headHtml += cols.map(([, label]) => `<th>${escapeHtml(label)}</th>`).join("");
+  leadsHeadRow.innerHTML = headHtml;
+
+  if (!rows.length) {
+    leadsTableWrap.style.display = "none";
+    leadsStateEl.style.display = "block";
+    leadsStateEl.className = "state-msg";
+    leadsStateEl.textContent = "Aucun lead pour ce filtre.";
+    return;
+  }
+
+  leadsStateEl.style.display = "none";
+  leadsTableWrap.style.display = "block";
+
+  leadsBodyRows.innerHTML = rows.map(r => {
+    let tds = state.filterPiste === "tous"
+      ? `<td>${r.__piste === "chaud" ? "Chaud" : "Froid"}</td>`
+      : "";
+    tds += cols.map(([key]) => {
+      if (key === "Téléphone (WhatsApp)") return `<td>${whatsappLink(r[key])}</td>`;
+      if (key === "Étape Actuelle") return `<td><span class="etape-badge">${escapeHtml(r[key])}</span></td>`;
+      return `<td>${escapeHtml(r[key])}</td>`;
+    }).join("");
+    return `<tr>${tds}</tr>`;
+  }).join("");
+}
+
+async function loadLeads() {
+  if (!SHEETS_API_URL || SHEETS_API_URL === "REMPLACER_PAR_URL_APPS_SCRIPT") {
+    state.loaded = false;
+    leadsTableWrap.style.display = "none";
+    leadsStateEl.style.display = "block";
+    leadsStateEl.className = "state-msg error";
+    leadsStateEl.innerHTML =
+      `Aucune source de données configurée.<br>` +
+      `Renseigne <code>SHEETS_API_URL</code> en haut du fichier <code>index.html</code> ` +
+      `avec l'URL du Web App Apps Script déployé (voir README.md).`;
+    return;
+  }
+
+  state.loading = true;
+  leadsTableWrap.style.display = "none";
+  leadsStateEl.style.display = "block";
+  leadsStateEl.className = "state-msg";
+  leadsStateEl.innerHTML = `<div class="spinner"></div>Chargement des leads...`;
+
+  try {
+    const url = SHEETS_API_TOKEN
+      ? `${SHEETS_API_URL}${SHEETS_API_URL.includes("?") ? "&" : "?"}token=${encodeURIComponent(SHEETS_API_TOKEN)}`
+      : SHEETS_API_URL;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    state.leads.chaud = data.chaud || [];
+    state.leads.froid = data.froid || [];
+    state.loaded = true;
+    state.error = null;
+    renderLeadsTable();
+  } catch (err) {
+    state.loaded = false;
+    leadsStateEl.className = "state-msg error";
+    leadsStateEl.innerHTML =
+      `Impossible de charger les leads.<br>` +
+      `<code>${escapeHtml(err.message)}</code><br>` +
+      `Vérifie que le Web App est bien déployé et accessible, et que <code>SHEETS_API_URL</code> est correcte.`;
+  } finally {
+    state.loading = false;
+  }
+}
+
+/* =========================================================
+   INIT
+   ========================================================= */
+renderFunnel();
+syncFilterControls();
+loadLeads();
+</script>
+</body>
+</html>
